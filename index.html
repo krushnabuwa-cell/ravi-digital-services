@@ -4,12 +4,12 @@
 <meta name="google-site-verification" content="LLyNnlb6RCFI3mo3QwoCC8JRzS_sFgfuityshE4OXTk" />
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ravi Cyber Cafe | Online Document Services</title>
-<meta name="description" content="Ravi Cyber Cafe provides online form assistance, document scanning, printing support and digital service enquiries from Jay Bhawani Road, Nashik. Explore services and business partner partnerships.">
+<meta name="description" content="Ravi Cyber Cafe provides application assistance for Voter ID, Ration Card, Shop Act and Udyam services in Nashik.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://ravi-digital-services.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ravi Cyber Cafe | Online Digital Services">
-<meta property="og:description" content="Digital marketing, branding, online documentation and business support services in Nashik.">
+<meta property="og:description" content="Voter ID, Ration Card, Shop Act and Udyam application assistance in Nashik.">
 <meta property="og:url" content="https://ravi-digital-services.vercel.app/">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">
@@ -128,7 +128,7 @@ body{background:#faf7f1;color:#452719;font-family:Arial,"Noto Sans Devanagari",s
 .nav{gap:5px}
 .nav button,.btn{border-radius:8px}
 .nav button.active,.btn.primary,.nav .portal-trigger{background:#d96b32;color:white}
-.nav #navCSC,.nav #navPartner,.nav #navMyWork,.nav #navTrack,.nav #navAdmin{display:none!important}
+.nav #navCSC,.nav #navPartner{display:none!important}
 .theme-control{display:none}
 .lang-switch{background:#f7f1e8;border-color:#eadfd2}
 .lang-switch button.active{background:#452719}
@@ -409,7 +409,7 @@ document.addEventListener('keydown',event=>{
 function openPortalLogin(role){
  openRoleLogin(role);page('login');closePortalMenu();
 }
-function rdsIsTheme(theme){return ['terracotta','ocean','forest','violet'].includes(theme);}
+function rdsIsTheme(theme){return theme==='terracotta';}
 function setRdsTheme(theme){
  const chosen=rdsIsTheme(theme)?theme:'terracotta';
  document.documentElement.dataset.theme=chosen;
