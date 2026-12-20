@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Clock3, FileCheck2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
+import './PortalUploads.css';
 
 const serviceNames = [
   'Ration Card – New / Changes',
@@ -58,7 +59,7 @@ export default function Portal(){
       checklist=cr.data||[];
     }
     const grouped=await Promise.all((ar.data||[]).map(async a=>{
-      const folder=user.id+'/'+a.id;
+      const folder=a.created_by+'/'+a.id;
       const listing=await supabase.storage.from('customer-documents').list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});
       const files=listing.error?[]:await Promise.all((listing.data||[]).filter(f=>f.name).map(async f=>{
         const path=folder+'/'+f.name;
