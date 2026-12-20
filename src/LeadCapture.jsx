@@ -35,25 +35,48 @@ export default function LeadCapture({ serviceTitle = '' }) {
   async function submit(event) {
     event.preventDefault();
     if (form.website) return;
-    setBusy(true); setError('');
-    const { error: insertError } = await supabase.from('b2b_leads').insert({
-      company_name: form.company_name.trim(),
-      contact_person: form.contact_person.trim(),
-      phone: form.phone.trim(),
-      email: form.email.trim() || null,
-      city: form.city.trim() || 'Nashik',
-      business_type: form.business_type,
-      required_services: form.required_services,
-      monthly_workload: form.monthly_workload || null,
-      message: form.message.trim() || null,
-      source: 'website'
-    });
-    setBusy(false);
-    if (insertError) {
-      setError('Enquiry submit झाली नाही. कृपया पुन्हा प्रयत्न करा किंवा WhatsApp वर संपर्क करा.');
+    if (!supabase) {
+      setError('Enquiry service सध्या उपलब्ध नाही. कृपया WhatsApp वर संपर्क करा.');
       return;
     }
-    setDone(true);
+    setBusy(true); setError('');
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const referrer = document.referrer || '';
+      const utmSource = params.get('utm_source') || '';
+      const inferredSource = utmSource || (
+        /instagram/i.test(referrer) ? 'instagram' :
+        /facebook/i.test(referrer) ? 'facebook' :
+        /google/i.test(referrer) ? 'google' :
+        referrer ? 'referral' : 'website_direct'
+      );
+      const { error: insertError } = await supabase.from('b2b_leads').insert({
+        company_name: form.company_name.trim(),
+        contact_person: form.contact_person.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim() || null,
+        city: form.city.trim() || 'Nashik',
+        business_type: form.business_type,
+        required_services: form.required_services,
+        monthly_workload: form.monthly_workload || null,
+        message: form.message.trim() || null,
+        source: 'website',
+        source_detail: inferredSource.slice(0, 120),
+        utm_source: utmSource.slice(0, 120),
+        utm_medium: (params.get('utm_medium') || '').slice(0, 120),
+        utm_campaign: (params.get('utm_campaign') || '').slice(0, 180),
+        utm_content: (params.get('utm_content') || '').slice(0, 180),
+        utm_term: (params.get('utm_term') || '').slice(0, 180),
+        landing_page: window.location.pathname.slice(0, 500),
+        referrer: referrer.slice(0, 1000) || null
+      });
+      if (insertError) throw insertError;
+      setDone(true);
+    } catch (err) {
+      setError('Enquiry submit झाली नाही. कृपया पुन्हा प्रयत्न करा किंवा WhatsApp वर संपर्क करा.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <section className="lead-section" id="enquiry">
