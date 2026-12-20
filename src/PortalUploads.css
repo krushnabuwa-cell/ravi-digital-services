@@ -24,3 +24,9 @@
 @media(max-width:600px){
  .candidate-photo-upload input[type="file"],.request-upload-row input[type="file"]{width:100%;font-size:14px}
 }
+
+.upload-one-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:0;border-radius:5px;background:#d96b32;color:#fff;font:700 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.upload-one-btn:disabled{opacity:.45;cursor:not-allowed}
+.request-upload-row input[type=file],.candidate-photo-upload input[type=file]{flex:1;min-width:0}
+.candidate-photo-upload,.request-upload-row{flex-wrap:wrap}
+@media(max-width:600px){.upload-one-btn{width:100%}.request-upload-row input[type=file],.candidate-photo-upload input[type=file]{width:100%}}
