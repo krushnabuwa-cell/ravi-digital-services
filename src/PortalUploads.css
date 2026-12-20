@@ -57,3 +57,9 @@
   font-family:'DM Sans',sans-serif;
 }
 .file-picker-btn:disabled{opacity:.5;cursor:not-allowed}
+
+.submit-all-docs-btn{
+  width:100%;min-height:48px;margin-top:16px;
+  background:#452719;color:#fff;font-size:14px;
+}
+.submit-all-docs-btn:disabled{opacity:.45}
