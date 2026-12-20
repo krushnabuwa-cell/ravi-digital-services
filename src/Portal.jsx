@@ -137,6 +137,38 @@ export default function Portal(){
     else {setMessage(category+' सुरक्षितपणे अपलोड झाले.');setSelectedFiles(current=>{const next={...current};delete next[application.id+':'+category];return next;});await loadPortal(session.user);}
     setUploading('');
   }
+  async function submitSelectedDocuments(application){
+    const pending=[];
+    const photoKey=application.id+':candidate-photo';
+    if(selectedFiles[photoKey])pending.push({category:'candidate-photo',file:selectedFiles[photoKey],key:photoKey});
+    (application.checklist||[]).forEach(item=>{
+      const key=application.id+':'+item.id;
+      if(selectedFiles[key])pending.push({category:item.document_name,file:selectedFiles[key],key});
+    });
+    if(!pending.length){setError('आधी कागदपत्रे निवडा.');return;}
+    setUploading(application.id+':all');setError('');setMessage('');
+    for(const entry of pending){
+      const file=entry.file;
+      if(!['application/pdf','image/jpeg','image/png'].includes(file.type)){
+        setError(file.name+' : फक्त PDF, JPG किंवा PNG फाइल अपलोड करा.');setUploading('');return;
+      }
+      if(file.size>10*1024*1024){
+        setError(file.name+' : फाइल 10 MB पेक्षा लहान असावी.');setUploading('');return;
+      }
+      const filename=safeFilePart(entry.category)+'-'+Date.now()+'-'+safeFilePart(file.name);
+      const path=session.user.id+'/'+application.id+'/'+filename;
+      const result=await supabase.storage.from('customer-documents').upload(path,file,{contentType:file.type,upsert:false});
+      if(result.error){setError('Upload अयशस्वी: '+result.error.message);setUploading('');return;}
+    }
+    setSelectedFiles(current=>{
+      const next={...current};
+      pending.forEach(entry=>delete next[entry.key]);
+      return next;
+    });
+    setMessage('निवडलेली सर्व कागदपत्रे अपलोड झाली.');
+    setUploading('');
+    await loadPortal(session.user);
+  }
   async function updateDocument(item,status){
     setBusy(true);setError('');
     const {error}=await supabase.from('application_document_checklist').update({
@@ -162,6 +194,7 @@ export default function Portal(){
   {!isStaff&&<div className="candidate-photo-upload"><span><b>Applicant / Candidate Photo</b><small>फोटो आवश्यक असल्यास निवडा.</small></span><input id={'candidate-photo-'+a.id} className="native-file-input" type="file" accept="image/jpeg,image/png" disabled={!!uploading} onChange={e=>setSelectedFiles(v=>({...v,[a.id+':candidate-photo']:e.target.files?.[0]||null}))}/><button type="button" className="file-picker-btn" disabled={!!uploading} onClick={()=>document.getElementById('candidate-photo-'+a.id)?.click()}>Choose Photo</button><small className="chosen-file-name">{selectedFiles[a.id+':candidate-photo']?.name||'No photo selected'}</small><button type="button" className="upload-one-btn" disabled={!selectedFiles[a.id+':candidate-photo']||!!uploading} onClick={()=>uploadRequestFile(a,'candidate-photo',selectedFiles[a.id+':candidate-photo'])}>{uploading===a.id+':candidate-photo'?'Uploading…':'Upload Photo'}</button></div>}
   {(a.checklist||[]).map(item=>{const key=a.id+':'+item.id;return <div className="request-upload-row" key={'upload-'+item.id}><span><b>{item.document_name}</b><small>{item.requirement_type==='mandatory'?'Required':item.requirement_type==='conditional'?'If applicable':'Optional'}</small></span>{!isStaff?<><input id={'document-file-'+item.id} className="native-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={!!uploading} onChange={e=>setSelectedFiles(v=>({...v,[key]:e.target.files?.[0]||null}))}/><button type="button" className="file-picker-btn" disabled={!!uploading} onClick={()=>document.getElementById('document-file-'+item.id)?.click()}>Choose File</button><small className="chosen-file-name">{selectedFiles[key]?.name||'No file selected'}</small><button type="button" className="upload-one-btn" disabled={!selectedFiles[key]||!!uploading} onClick={()=>uploadRequestFile(a,item.document_name,selectedFiles[key])}>{uploading===a.id+':'+item.document_name?'Uploading…':'Upload Document'}</button></>:<em>Customer upload</em>}</div>})}
   {a.files?.length>0&&<div className="uploaded-files"><b>Uploaded files</b>{a.files.map(file=><a key={file.path} href={file.url||'#'} target="_blank" rel="noreferrer">{file.name} <ArrowUpRight size={13}/></a>)}</div>}
+  {!isStaff&&serviceFor(a.service_id).toLowerCase().includes('ration card')&&<button type="button" className="upload-one-btn submit-all-docs-btn" disabled={!!uploading||!Object.keys(selectedFiles).some(key=>key.startsWith(a.id+':'))} onClick={()=>submitSelectedDocuments(a)}>{uploading===a.id+':all'?'Submitting…':'Submit All Ration Card Documents'}</button>}
   {uploading.startsWith(a.id+':')&&<small className="upload-progress">Uploading…</small>}
 </div>
     {isStaff&&<div className="admin-status"><label>UPDATE REQUEST STATUS</label><select disabled={busy} value={a.status} onChange={e=>updateApplication(a.id,e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div>}
