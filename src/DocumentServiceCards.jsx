@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, Camera, CheckCircle2, FileText, UploadCloud } from 'lucide-react';
+import { ArrowUpRight, Camera, CheckCircle2 } from 'lucide-react';
 import './DocumentServiceCards.css';
 
 const items = [
@@ -22,7 +22,7 @@ function DocumentPreview({name,code}) {
 
 export default function DocumentServiceCards(){
   return <section className="pv-service-cards">
-    <div className="pv-service-cards-heading"><div><label>DOCUMENT-WISE SERVICE DESK</label><h2>One service. One clear checklist.</h2><p>Open the service card, review the initial document list and submit files through your private customer portal after creating a request.</p></div><span className="pv-secure-mark"><UploadCloud size={18}/> PRIVATE SUBMISSION</span></div>
+    <div className="pv-service-cards-heading"><div><label>DOCUMENT-WISE SERVICE DESK</label><h2>One service. One clear checklist.</h2><p>Review each service's initial checklist and contact us to confirm the current requirements before sharing documents.</p></div><span className="pv-secure-mark"><CheckCircle2 size={18}/> CHECKLIST FIRST</span></div>
     <div className="pv-doc-card-grid">{items.map(item=><article className="pv-doc-service-card" key={item.code}>
       <div className="pv-doc-card-head"><span>{item.code}</span><small>{item.kind}</small></div>
       <h3>{item.name}</h3>
@@ -30,8 +30,8 @@ export default function DocumentServiceCards(){
       <div className="pv-checklist-label"><CheckCircle2 size={15}/> DOCUMENT CHECKLIST</div>
       <ul>{item.docs.map(doc=><li key={doc}>{doc}</li>)}</ul>
       <p className="pv-doc-card-note">{item.note}</p>
-      <div className="pv-photo-hint"><Camera size={16}/><span><b>Applicant photo</b><small>Separate photo upload option is available in the portal.</small></span></div>
-      <a className="pv-upload-link" href="/portal">Submit documents in portal <ArrowUpRight size={16}/></a>
+      <div className="pv-photo-hint"><Camera size={16}/><span><b>Photo / scan guidance</b><small>We will confirm whether a photo is required for this application.</small></span></div>
+      <a className="pv-upload-link" href={'https://wa.me/919156464793?text='+encodeURIComponent('Hello Pratishtha Ventures, I need assistance with '+item.name+'. Please share the current checklist and next steps.')} target="_blank" rel="noreferrer">Enquire on WhatsApp <ArrowUpRight size={16}/></a>
     </article>)}</div>
     <p className="pv-doc-disclaimer">These are initial checklists for guidance, not official or final requirements. Exact documents can change by application type and current government portal rules. Upload only the documents requested for your application.</p>
   </section>;
