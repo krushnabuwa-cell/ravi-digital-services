@@ -46,8 +46,18 @@ export default function Portal(){
     if(pr.error){setError('Profile load झाले नाही. पुन्हा login करून पाहा. '+pr.error.message);setLoading(false);return;}
     if(sv.error){setError('Services load झाले नाहीत. '+sv.error.message);setLoading(false);return;}
     if(ar.error){setError('Requests load झाले नाहीत. '+ar.error.message);setLoading(false);return;}
+    const ids=(ar.data||[]).map(a=>a.id);
+    let checklist=[];
+    if(ids.length){
+      const cr=await supabase.from('application_document_checklist')
+        .select('id,application_id,document_name,requirement_type,status,note,updated_at')
+        .in('application_id',ids).order('document_name');
+      if(cr.error){setError('Document checklist load झाले नाही. '+cr.error.message);setLoading(false);return;}
+      checklist=cr.data||[];
+    }
+    const grouped=(ar.data||[]).map(a=>({...a,checklist:checklist.filter(d=>d.application_id===a.id)}));
     setProfile(pr.data);setServices(sv.data||[]);
-    setApplications(ar.data||[]);
+    setApplications(grouped);
     setForm(f=>({...f,service_id:f.service_id||(sv.data?.[0]?.id||''),customer_name:f.customer_name||pr.data.full_name||''}));
     setLoading(false);
   },[]);
