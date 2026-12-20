@@ -78,7 +78,9 @@ export default function Portal(){
     } else setB2bLeads([]);
     setProfile(pr.data);setServices(sv.data||[]);
     setApplications(grouped);
-    setForm(f=>({...f,service_id:f.service_id||(sv.data?.[0]?.id||''),customer_name:f.customer_name||pr.data.full_name||''}));
+    const requestedService=new URLSearchParams(window.location.search).get('service');
+    const requestedServiceId=(sv.data||[]).find(item=>item.name===requestedService)?.id;
+    setForm(f=>({...f,service_id:requestedServiceId||f.service_id||(sv.data?.[0]?.id||''),customer_name:f.customer_name||pr.data.full_name||''}));
     setLoading(false);
   },[]);
 
