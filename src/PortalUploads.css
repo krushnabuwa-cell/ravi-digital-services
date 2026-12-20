@@ -51,3 +51,9 @@
  .file-picker-btn,.upload-one-btn{width:100%;min-height:44px}
  .chosen-file-name{width:100%}
 }
+
+.file-picker-btn{
+  appearance:none;-webkit-appearance:none;
+  font-family:'DM Sans',sans-serif;
+}
+.file-picker-btn:disabled{opacity:.5;cursor:not-allowed}
