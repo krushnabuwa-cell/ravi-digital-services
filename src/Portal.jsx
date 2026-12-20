@@ -36,6 +36,7 @@ export default function Portal(){
   const [error,setError]=React.useState('');
   const [filter,setFilter]=React.useState('All');
   const [uploading,setUploading]=React.useState('');
+  const [selectedFiles,setSelectedFiles]=React.useState({});
   const isStaff=['admin','super_admin','staff','backend_operator'].includes(profile?.role);
 
   const loadPortal=React.useCallback(async user=>{
@@ -133,7 +134,7 @@ export default function Portal(){
     const path=session.user.id+'/'+application.id+'/'+filename;
     const result=await supabase.storage.from('customer-documents').upload(path,file,{contentType:file.type,upsert:false});
     if(result.error)setError('Upload अयशस्वी: '+result.error.message);
-    else {setMessage(category+' सुरक्षितपणे अपलोड झाले.');await loadPortal(session.user);}
+    else {setMessage(category+' सुरक्षितपणे अपलोड झाले.');setSelectedFiles(current=>{const next={...current};delete next[application.id+':'+category];return next;});await loadPortal(session.user);}
     setUploading('');
   }
   async function updateDocument(item,status){
@@ -157,9 +158,9 @@ export default function Portal(){
     <section className="requests-section"><div className="requests-heading"><div><label>{isStaff?'ALL CUSTOMER REQUESTS':'YOUR REQUESTS'}</label><h2>{isStaff?'Request management':'Request history'}</h2></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="All">All statuses</option>{statusOptions.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div>
     {visible.length===0?<div className="empty-requests">No requests found for this status.</div>:<div className="request-list">{visible.map(a=><article className="request-card" key={a.id}><div className="request-top"><div><small>REQUEST TOKEN</small><b>{a.work_id}</b></div><span className={'status-pill status-'+a.status.toLowerCase().replaceAll(' ','-')}>{statusLabel[a.status]||a.status}</span></div><h3>{serviceFor(a.service_id)}</h3><div className="request-meta"><span>{a.customer_name}</span><span>{a.customer_mobile}</span><span>Created {niceDate(a.created_at)}</span></div>{a.notes&&<p className="request-note">{a.notes}</p>}
 <div className="request-upload-panel">
-  <div className="request-upload-heading"><b>Submit documents</b><small>Private upload · PDF / JPG / PNG · Max 10 MB each</small></div>
-  {!isStaff&&<label className="candidate-photo-upload"><span><b>Applicant / Candidate Photo</b><small>Upload a recent passport-style photo (if required for this service).</small></span><input type="file" accept="image/jpeg,image/png" disabled={!!uploading} onChange={e=>{const file=e.target.files?.[0];if(file)uploadRequestFile(a,'candidate-photo',file);e.target.value='';}}/></label>}
-  {(a.checklist||[]).map(item=><label className="request-upload-row" key={'upload-'+item.id}><span><b>{item.document_name}</b><small>{item.requirement_type==='mandatory'?'Required':item.requirement_type==='conditional'?'If applicable':'Optional'}</small></span>{!isStaff?<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={!!uploading} onChange={e=>{const file=e.target.files?.[0];if(file)uploadRequestFile(a,item.document_name,file);e.target.value='';}}/>:<em>Customer upload</em>}</label>)}
+  <div className="request-upload-heading"><b>Submit documents</b><small>कागदपत्र निवडा आणि Upload Document दाबा · PDF / JPG / PNG · Max 10 MB</small></div>
+  {!isStaff&&<div className="candidate-photo-upload"><span><b>Applicant / Candidate Photo</b><small>फोटो आवश्यक असल्यास निवडा.</small></span><input type="file" accept="image/jpeg,image/png" disabled={!!uploading} onChange={e=>setSelectedFiles(v=>({...v,[a.id+':candidate-photo']:e.target.files?.[0]||null}))}/><button type="button" className="upload-one-btn" disabled={!selectedFiles[a.id+':candidate-photo']||!!uploading} onClick={()=>uploadRequestFile(a,'candidate-photo',selectedFiles[a.id+':candidate-photo'])}>{uploading===a.id+':candidate-photo'?'Uploading…':'Upload Photo'}</button></div>}
+  {(a.checklist||[]).map(item=>{const key=a.id+':'+item.id;return <div className="request-upload-row" key={'upload-'+item.id}><span><b>{item.document_name}</b><small>{item.requirement_type==='mandatory'?'Required':item.requirement_type==='conditional'?'If applicable':'Optional'}</small></span>{!isStaff?<><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={!!uploading} onChange={e=>setSelectedFiles(v=>({...v,[key]:e.target.files?.[0]||null}))}/><button type="button" className="upload-one-btn" disabled={!selectedFiles[key]||!!uploading} onClick={()=>uploadRequestFile(a,item.document_name,selectedFiles[key])}>{uploading===a.id+':'+item.document_name?'Uploading…':'Upload Document'}</button></>:<em>Customer upload</em>}</div>})}
   {a.files?.length>0&&<div className="uploaded-files"><b>Uploaded files</b>{a.files.map(file=><a key={file.path} href={file.url||'#'} target="_blank" rel="noreferrer">{file.name} <ArrowUpRight size={13}/></a>)}</div>}
   {uploading.startsWith(a.id+':')&&<small className="upload-progress">Uploading…</small>}
 </div>
