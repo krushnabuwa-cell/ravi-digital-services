@@ -1,1 +1,26 @@
 .request-upload-panel{margin-top:17px;padding:14px;background:#faf5ef;border:1px solid #eee2d7;border-radius:6px}.request-upload-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.request-upload-heading b{font:800 12px Manrope;color:#452719}.request-upload-heading small{font-size:9px;color:#8a7769}.candidate-photo-upload,.request-upload-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #eadfd2;cursor:pointer}.candidate-photo-upload>span,.request-upload-row>span{min-width:0}.candidate-photo-upload b,.candidate-photo-upload small,.request-upload-row b,.request-upload-row small{display:block}.candidate-photo-upload b,.request-upload-row b{font-size:10px;color:#452719}.candidate-photo-upload small,.request-upload-row small{font-size:9px;color:#8a7769;margin-top:3px}.candidate-photo-upload input,.request-upload-row input{width:min(54%,260px);font-size:9px;color:#79695f}.request-upload-row em{font-size:9px;color:#8a7769;font-style:normal}.uploaded-files{display:grid;gap:7px;border-top:1px solid #eadfd2;padding-top:10px;margin-top:8px}.uploaded-files>b{font-size:10px;color:#452719}.uploaded-files a{display:flex;align-items:center;gap:6px;color:#a6532d;font-size:9px;overflow-wrap:anywhere}.upload-progress{display:block;color:#a6532d;font-size:10px;margin-top:8px}@media(max-width:600px){.request-upload-heading{align-items:flex-start;flex-direction:column}.candidate-photo-upload,.request-upload-row{align-items:flex-start;flex-direction:column}.candidate-photo-upload input,.request-upload-row input{width:100%;max-width:none}}
+
+/* Accessible, larger document picker controls */
+.request-upload-panel{padding:18px}
+.request-upload-heading b{font-size:15px}
+.request-upload-heading small{font-size:12px;line-height:1.5}
+.candidate-photo-upload,.request-upload-row{padding:15px 0;gap:14px}
+.candidate-photo-upload b,.request-upload-row b{font-size:14px;line-height:1.45}
+.candidate-photo-upload small,.request-upload-row small{font-size:12px;line-height:1.5}
+.candidate-photo-upload input[type="file"],.request-upload-row input[type="file"]{
+  display:block;width:min(100%,340px);max-width:100%;min-height:42px;
+  padding:7px;border:1px solid #d9c5b4;border-radius:6px;
+  background:#fffdf9;color:#452719;font:500 13px 'DM Sans',sans-serif;
+  cursor:pointer;touch-action:manipulation
+}
+.candidate-photo-upload input[type="file"]::file-selector-button,.request-upload-row input[type="file"]::file-selector-button{
+  margin-right:10px;padding:8px 12px;border:0;border-radius:4px;
+  background:#d96b32;color:#fff;font:700 12px 'DM Sans',sans-serif;cursor:pointer
+}
+.request-upload-row em{font-size:12px}
+.uploaded-files>b{font-size:13px}
+.uploaded-files a{font-size:12px;padding:5px 0}
+.upload-progress{font-size:12px}
+@media(max-width:600px){
+ .candidate-photo-upload input[type="file"],.request-upload-row input[type="file"]{width:100%;font-size:14px}
+}
