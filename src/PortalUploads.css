@@ -30,3 +30,24 @@
 .request-upload-row input[type=file],.candidate-photo-upload input[type=file]{flex:1;min-width:0}
 .candidate-photo-upload,.request-upload-row{flex-wrap:wrap}
 @media(max-width:600px){.upload-one-btn{width:100%}.request-upload-row input[type=file],.candidate-photo-upload input[type=file]{width:100%}}
+
+
+/* Mobile-friendly native file picker trigger */
+.native-file-input{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+.file-picker-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:10px 16px;border:1px solid #d96b32;
+  border-radius:5px;background:#fffdf9;color:#8b3e1d;
+  font:700 13px 'DM Sans',sans-serif;cursor:pointer;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+.file-picker-btn:active{background:#f7e8dc}
+.chosen-file-name{display:block;max-width:100%;overflow-wrap:anywhere;color:#78675b;font-size:12px}
+@media(max-width:600px){
+ .file-picker-btn,.upload-one-btn{width:100%;min-height:44px}
+ .chosen-file-name{width:100%}
+}
