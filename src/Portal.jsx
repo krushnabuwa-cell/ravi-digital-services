@@ -37,6 +37,8 @@ export default function Portal(){
   const [filter,setFilter]=React.useState('All');
   const [uploading,setUploading]=React.useState('');
   const [selectedFiles,setSelectedFiles]=React.useState({});
+  const [b2bLeads,setB2bLeads]=React.useState([]);
+  const [leadFilter,setLeadFilter]=React.useState('All');
   const isStaff=['admin','super_admin','staff','backend_operator'].includes(profile?.role);
 
   const loadPortal=React.useCallback(async user=>{
@@ -69,6 +71,11 @@ export default function Portal(){
       }));
       return {...a,checklist:checklist.filter(d=>d.application_id===a.id),files};
     }));
+    if(['admin','super_admin','staff','backend_operator'].includes(pr.data?.role)){
+      const lr=await supabase.from('b2b_leads').select('id,company_name,contact_person,phone,email,city,business_type,required_services,monthly_workload,message,status,follow_up_at,created_at').order('created_at',{ascending:false});
+      if(lr.error){setError('B2B leads load झाले नाहीत. '+lr.error.message);setLoading(false);return;}
+      setB2bLeads(lr.data||[]);
+    } else setB2bLeads([]);
     setProfile(pr.data);setServices(sv.data||[]);
     setApplications(grouped);
     setForm(f=>({...f,service_id:f.service_id||(sv.data?.[0]?.id||''),customer_name:f.customer_name||pr.data.full_name||''}));
@@ -169,6 +176,12 @@ export default function Portal(){
     setUploading('');
     await loadPortal(session.user);
   }
+  async function updateB2BLead(id,status){
+    setBusy(true);setError('');
+    const {error}=await supabase.from('b2b_leads').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+    if(error)setError('Lead status update झाला नाही: '+error.message);else await loadPortal(session.user);
+    setBusy(false);
+  }
   async function updateDocument(item,status){
     setBusy(true);setError('');
     const {error}=await supabase.from('application_document_checklist').update({
@@ -187,6 +200,8 @@ export default function Portal(){
     {!session?<main className="auth-wrap"><div className="auth-copy"><label>DOCUMENT WORK, MADE CLEAR</label><h1>Track every request with <em>confidence.</em></h1><p>Login to raise a service request, check pending documents and follow its progress.</p><div className="auth-points"><span><ShieldCheck/> Secure sign-in</span><span><FileCheck2/> Document checklist</span><span><Clock3/> Status updates</span></div></div><form className="auth-card" onSubmit={authenticate}><label>{mode==='login'?'CUSTOMER & ADMIN LOGIN':'CUSTOMER REGISTRATION'}</label><h2>{mode==='login'?'Welcome back':'Create your account'}</h2><p>Use your registered email address.</p>{mode==='signup'&&<input required placeholder="Full name" value={fullName} onChange={e=>setFullName(e.target.value)}/>}<input required type="email" placeholder="Email address" value={email} onChange={e=>setEmail(e.target.value)}/><input required minLength={8} type="password" placeholder="Password (min. 8 characters)" value={password} onChange={e=>setPassword(e.target.value)}/><button className="portal-btn" disabled={busy}>{busy?'Please wait…':mode==='login'?'Login to portal':'Create customer account'} <ArrowUpRight size={16}/></button>{error&&<p className="portal-error">{error}</p>}{message&&<p className="portal-success">{message}</p>}<button type="button" className="text-switch" onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setMessage('');}}>{mode==='login'?'New customer? Create an account':'Already registered? Login'}</button><small>Admin access is assigned by the website administrator. Customer registration never creates an admin account.</small></form></main>:loading?<div className="portal-loading">Loading your requests…</div>:<main className="portal-main"><section className="portal-welcome"><div><label>{isStaff?'ADMIN WORKSPACE':'CUSTOMER WORKSPACE'}</label><h1>Hello, {profile?.full_name||session.user.email?.split('@')[0]}.</h1><p>{isStaff?'Manage customer requests, document collection and delivery status.':'Raise a new request and check the latest document / processing status.'}</p></div><div className="portal-actions"><button className="refresh-btn" onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className="logout-btn" onClick={signOut}><LogOut size={15}/> Logout</button></div></section>
     {error&&<p className="portal-error portal-alert">{error}</p>}{message&&<p className="portal-success portal-alert">{message}</p>}
     
+    {isStaff&&<section className="requests-section b2b-leads-section"><div className="requests-heading"><div><label>WEBSITE ENQUIRIES</label><h2>B2B Lead Management <small>({b2bLeads.length})</small></h2></div><select value={leadFilter} onChange={e=>setLeadFilter(e.target.value)}><option>All</option>{['New Lead','Contacted','Interested','Meeting Scheduled','Quotation Sent','Converted','Not Interested'].map(s=><option key={s}>{s}</option>)}</select></div>
+    {b2bLeads.filter(l=>leadFilter==='All'||l.status===leadFilter).length===0?<div className="empty-requests">No website enquiries found.</div>:<div className="request-list">{b2bLeads.filter(l=>leadFilter==='All'||l.status===leadFilter).map(lead=><article className="request-card b2b-lead-card" key={lead.id}><div className="request-top"><div><small>NEW BUSINESS ENQUIRY · {niceDate(lead.created_at)}</small><b>{lead.company_name}</b></div><span className="status-pill">{lead.status}</span></div><div className="request-meta"><span>{lead.contact_person}</span><a href={'tel:+91'+lead.phone}>{lead.phone}</a>{lead.email&&<a href={'mailto:'+lead.email}>{lead.email}</a>}<span>{lead.city}</span></div><p><b>Business:</b> {lead.business_type} · <b>Workload:</b> {lead.monthly_workload||'Not specified'}</p><p><b>Services:</b> {(lead.required_services||[]).join(', ')||'Not specified'}</p>{lead.message&&<p className="request-note">{lead.message}</p>}<div className="admin-status"><label>UPDATE LEAD STATUS</label><select disabled={busy} value={lead.status} onChange={e=>updateB2BLead(lead.id,e.target.value)}>{['New Lead','Contacted','Interested','Meeting Scheduled','Quotation Sent','Converted','Not Interested'].map(s=><option key={s}>{s}</option>)}</select></div></article>)}</div>}</section>}
     <section className="requests-section"><div className="requests-heading"><div><label>{isStaff?'ALL CUSTOMER REQUESTS':'YOUR REQUESTS'}</label><h2>{isStaff?'Request management':'Request history'}</h2></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="All">All statuses</option>{statusOptions.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div>
     {visible.length===0?<div className="empty-requests">No requests found for this status.</div>:<div className="request-list">{visible.map(a=><article className="request-card" key={a.id}><div className="request-top"><div><small>REQUEST TOKEN</small><b>{a.work_id}</b></div><span className={'status-pill status-'+a.status.toLowerCase().replaceAll(' ','-')}>{statusLabel[a.status]||a.status}</span></div><h3>{serviceFor(a.service_id)}</h3><div className="request-meta"><span>{a.customer_name}</span><span>{a.customer_mobile}</span><span>Created {niceDate(a.created_at)}</span></div>{a.notes&&<p className="request-note">{a.notes}</p>}
 <div className="request-upload-panel">
