@@ -17,6 +17,7 @@ const statusLabel = {
   'Ready for Delivery':'Ready for Delivery', Rejected:'On Hold / Rejected', Delivered:'Delivered'
 };
 const niceDate = value => value ? new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
+const safeFilePart = value => String(value||'document').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
 
 export default function Portal(){
   const [session,setSession]=React.useState(null);
@@ -33,6 +34,7 @@ export default function Portal(){
   const [message,setMessage]=React.useState('');
   const [error,setError]=React.useState('');
   const [filter,setFilter]=React.useState('All');
+  const [uploading,setUploading]=React.useState('');
   const isStaff=['admin','super_admin','staff','backend_operator'].includes(profile?.role);
 
   const loadPortal=React.useCallback(async user=>{
@@ -41,7 +43,7 @@ export default function Portal(){
     const [pr,sv,ar]=await Promise.all([
       supabase.from('profiles').select('id,full_name,role').eq('id',user.id).single(),
       supabase.from('services').select('id,name').eq('active',true).in('name',serviceNames).order('name'),
-      supabase.from('applications').select('id,work_id,service_id,customer_name,customer_mobile,status,notes,created_at,updated_at').order('created_at',{ascending:false})
+      supabase.from('applications').select('id,work_id,service_id,created_by,customer_name,customer_mobile,status,notes,created_at,updated_at').order('created_at',{ascending:false})
     ]);
     if(pr.error){setError('Profile load झाले नाही. पुन्हा login करून पाहा. '+pr.error.message);setLoading(false);return;}
     if(sv.error){setError('Services load झाले नाहीत. '+sv.error.message);setLoading(false);return;}
@@ -55,7 +57,16 @@ export default function Portal(){
       if(cr.error){setError('Document checklist load झाले नाही. '+cr.error.message);setLoading(false);return;}
       checklist=cr.data||[];
     }
-    const grouped=(ar.data||[]).map(a=>({...a,checklist:checklist.filter(d=>d.application_id===a.id)}));
+    const grouped=await Promise.all((ar.data||[]).map(async a=>{
+      const folder=user.id+'/'+a.id;
+      const listing=await supabase.storage.from('customer-documents').list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+      const files=listing.error?[]:await Promise.all((listing.data||[]).filter(f=>f.name).map(async f=>{
+        const path=folder+'/'+f.name;
+        const signed=await supabase.storage.from('customer-documents').createSignedUrl(path,300);
+        return {name:f.name,path,url:signed.data?.signedUrl||''};
+      }));
+      return {...a,checklist:checklist.filter(d=>d.application_id===a.id),files};
+    }));
     setProfile(pr.data);setServices(sv.data||[]);
     setApplications(grouped);
     setForm(f=>({...f,service_id:f.service_id||(sv.data?.[0]?.id||''),customer_name:f.customer_name||pr.data.full_name||''}));
@@ -112,6 +123,18 @@ export default function Portal(){
     if(error)setError(error.message);else await loadPortal(session.user);
     setBusy(false);
   }
+  async function uploadRequestFile(application, category, file){
+    if(!file)return;
+    if(!['application/pdf','image/jpeg','image/png'].includes(file.type)){setError('फक्त PDF, JPG किंवा PNG फाइल अपलोड करा.');return;}
+    if(file.size>10*1024*1024){setError('फाइल 10 MB पेक्षा लहान असावी.');return;}
+    setUploading(application.id+':'+category);setError('');setMessage('');
+    const filename=safeFilePart(category)+'-'+Date.now()+'-'+safeFilePart(file.name);
+    const path=session.user.id+'/'+application.id+'/'+filename;
+    const result=await supabase.storage.from('customer-documents').upload(path,file,{contentType:file.type,upsert:false});
+    if(result.error)setError('Upload अयशस्वी: '+result.error.message);
+    else {setMessage(category+' सुरक्षितपणे अपलोड झाले.');await loadPortal(session.user);}
+    setUploading('');
+  }
   async function updateDocument(item,status){
     setBusy(true);setError('');
     const {error}=await supabase.from('application_document_checklist').update({
@@ -132,12 +155,19 @@ export default function Portal(){
     {!isStaff&&<section className="request-form-card"><div><label>NEW SERVICE REQUEST</label><h2>What do you need help with?</h2><p>Submit the details. We will review the request and update the status.</p></div><form onSubmit={createRequest}><label>Service</label><select required value={form.service_id} onChange={e=>setForm({...form,service_id:e.target.value})}><option value="">Select service</option>{services.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><div className="form-two"><div><label>Customer name</label><input required value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})}/></div><div><label>Mobile number</label><input required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} placeholder="10 digit mobile" value={form.customer_mobile} onChange={e=>setForm({...form,customer_mobile:e.target.value})}/></div></div><label>Additional note (optional)</label><textarea rows="2" placeholder="Short description of your request" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/><button className="portal-btn" disabled={busy||!form.service_id}>Submit request <ArrowUpRight size={16}/></button></form></section>}
     <section className="requests-section"><div className="requests-heading"><div><label>{isStaff?'ALL CUSTOMER REQUESTS':'YOUR REQUESTS'}</label><h2>{isStaff?'Request management':'Request history'}</h2></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="All">All statuses</option>{statusOptions.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div>
     {visible.length===0?<div className="empty-requests">No requests found for this status.</div>:<div className="request-list">{visible.map(a=><article className="request-card" key={a.id}><div className="request-top"><div><small>REQUEST TOKEN</small><b>{a.work_id}</b></div><span className={'status-pill status-'+a.status.toLowerCase().replaceAll(' ','-')}>{statusLabel[a.status]||a.status}</span></div><h3>{serviceFor(a.service_id)}</h3><div className="request-meta"><span>{a.customer_name}</span><span>{a.customer_mobile}</span><span>Created {niceDate(a.created_at)}</span></div>{a.notes&&<p className="request-note">{a.notes}</p>}
+<div className="request-upload-panel">
+  <div className="request-upload-heading"><b>Submit documents</b><small>Private upload · PDF / JPG / PNG · Max 10 MB each</small></div>
+  {!isStaff&&<label className="candidate-photo-upload"><span><b>Applicant / Candidate Photo</b><small>Upload a recent passport-style photo (if required for this service).</small></span><input type="file" accept="image/jpeg,image/png" disabled={!!uploading} onChange={e=>uploadRequestFile(a,'candidate-photo',e.target.files?.[0])}/></label>}
+  {(a.checklist||[]).map(item=><label className="request-upload-row" key={'upload-'+item.id}><span><b>{item.document_name}</b><small>{item.requirement_type==='mandatory'?'Required':item.requirement_type==='conditional'?'If applicable':'Optional'}</small></span>{!isStaff?<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={!!uploading} onChange={e=>uploadRequestFile(a,item.document_name,e.target.files?.[0])}/>:<em>Customer upload</em>}</label>)}
+  {a.files?.length>0&&<div className="uploaded-files"><b>Uploaded files</b>{a.files.map(file=><a key={file.path} href={file.url||'#'} target="_blank" rel="noreferrer">{file.name} <ArrowUpRight size={13}/></a>)}</div>}
+  {uploading.startsWith(a.id+':')&&<small className="upload-progress">Uploading…</small>}
+</div>
     {isStaff&&<div className="admin-status"><label>UPDATE REQUEST STATUS</label><select disabled={busy} value={a.status} onChange={e=>updateApplication(a.id,e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div>}
     <div className="checklist-head"><b>Document checklist</b><span>{(a.checklist||[]).filter(d=>d.status==='Received').length} / {(a.checklist||[]).length} received</span></div>
     {(a.checklist||[]).length===0?<p className="no-checklist">Checklist will appear after the service requirements are loaded.</p>:<div className="request-docs">{a.checklist.map(item=><div className="request-doc" key={item.id}><div><span className={item.status==='Received'?'doc-state done':'doc-state'}>{item.status==='Received'?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}</span><span><b>{item.document_name}</b><small>{item.requirement_type==='mandatory'?'Required':item.requirement_type==='conditional'?'If applicable':item.requirement_type}</small></span></div>{isStaff?<select disabled={busy} value={item.status} onChange={e=>updateDocument(item,e.target.value)}><option>Pending</option><option>Received</option><option>Not Required</option></select>:<em>{item.status}</em>}</div>)}</div>}
     <div className="request-foot"><span>Last updated: {niceDate(a.updated_at)}</span>{pendingCount(a)>0&&<b>{pendingCount(a)} required document(s) pending</b>}</div>
     </article>)}</div>}</section>
-    <p className="portal-privacy">Privacy reminder: Do not share OTPs, passwords or full identity numbers in the notes field. This portal tracks document receipt and request progress; it does not submit government applications automatically.</p>
+    <p className="portal-privacy">Privacy reminder: Do not share OTPs, passwords or full identity numbers in the notes field. This portal stores uploads in a private bucket with account-based access. Upload only documents required for your selected service; never upload OTPs, passwords or unrelated personal files. Government applications are not submitted automatically.</p>
     </main>}
     <footer className="portal-footer">© {new Date().getFullYear()} Pratishtha Ventures · Nashik <a href="https://wa.me/919156464793" target="_blank" rel="noreferrer">Need help? WhatsApp <ArrowUpRight size={13}/></a></footer>
   </div>;
